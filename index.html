@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Form</title>
+</head>
+<body>
+    <fieldset>
+        <legend>JOB APPLICATION FORM</legend>
+        
+        <p>
+            TCKN <input type="text" id="tckn" name="tckn" maxlength="11" placeholder="11-digit TCKN">
+            <span id="tcknError" style="color: red; display: none;">Invalid TCKN</span>
+        </p>
+
+        <p>
+            Full Name <input type="text" id="fullName" name="fullName" placeholder="Full Name">
+            <span id="fullNameError" style="color: red; display: none;">Min 6 chars, no digits</span>
+        </p>
+
+        <p>
+            Date of Birth <input type="date" id="dob" name="dob">
+            <span id="dobError" style="color: red; display: none;">Age must be 18-35</span>
+        </p>
+
+        <p>
+            Gender
+            <input type="radio" name="gender" value="Male" id="male"> <label for="male">Male</label>
+            <input type="radio" name="gender" value="Female" id="female"> <label for="female">Female</label>
+            <input type="radio" name="gender" value="Other" id="other"> <label for="other">Other</label>
+        </p>
+
+        <p>Skills:</p>
+        <p>
+            <input type="checkbox" name="skills" value="JavaScript" id="js"> <label for="js">JavaScript</label>
+            <input type="checkbox" name="skills" value="Python" id="py"> <label for="py">Python</label>
+            <input type="checkbox" name="skills" value="Java" id="java"> <label for="java">Java</label>
+            <input type="checkbox" name="skills" value="C++" id="cpp"> <label for="cpp">C++</label>
+            <input type="checkbox" name="skills" value="HTML/CSS" id="html"> <label for="html">HTML/CSS</label>
+            <input type="checkbox" name="skills" value="SQL" id="sql"> <label for="sql">SQL</label>
+        </p>
+
+        <p>
+            Salary Type
+            <select id="salaryType" name="salaryType">
+                <option value="Monthly">Monthly</option>
+                <option value="Yearly">Yearly</option>
+                <option value="Hourly">Hourly</option>
+            </select>
+        </p>
+
+        <p>
+            Salary Amount (TL) <input type="number" id="salaryAmount" name="salaryAmount" placeholder="0">
+            <span id="salaryError" style="color: red; display: none;">Cannot be negative</span>
+        </p>
+
+        <p>
+            Years of Experience <input type="number" id="experience" name="experience" placeholder="0">
+            <span id="experienceError" style="color: red; display: none;">Invalid experience</span>
+        </p>
+
+        <p>
+            <input type="reset" value="Reset">
+            <input type="button" id="submitBtn" value="Submit">
+        </p>
+
+        <p id="statusMessage"></p>
+
+        <p>
+            Preview<br>
+            <textarea id="previewBox" rows="10" cols="50" readonly></textarea>
+        </p>
+    </fieldset>
+
+    <!-- JavaScript Validation Files -->
+    <script src="TCKN_validation.js"></script>
+    <script src="FullName_validation.js"></script>
+    <script src="DOB_validation.js"></script>
+    <script src="Salary_validation.js"></script>
+    <script src="Experience_validation.js"></script>
+
+    <script>
+        // Get form elements
+        const tcknInput = document.getElementById('tckn');
+        const fullNameInput = document.getElementById('fullName');
+        const dobInput = document.getElementById('dob');
+        const salaryAmountInput = document.getElementById('salaryAmount');
+        const experienceInput = document.getElementById('experience');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const previewBox = document.getElementById('previewBox');
+
+        // Helper function to show/hide error
+        function showError(errorId, isValid) {
+            const errorElement = document.getElementById(errorId);
+            if (isValid) {
+                errorElement.style.display = 'none';
+            } else {
+                errorElement.style.display = 'inline';
+            }
+        }
+
+        // Blur event listeners for early validation
+        tcknInput.addEventListener('blur', function() {
+            const isValid = validateTCKN(this.value);
+            showError('tcknError', isValid);
+        });
+
+        fullNameInput.addEventListener('blur', function() {
+            const isValid = validateFullName(this.value);
+            showError('fullNameError', isValid);
+        });
+
+        dobInput.addEventListener('blur', function() {
+            const isValid = validateDOB(this.value);
+            showError('dobError', isValid);
+        });
+
+        salaryAmountInput.addEventListener('blur', function() {
+            const isValid = validateSalary(this.value);
+            showError('salaryError', isValid);
+        });
+
+        experienceInput.addEventListener('blur', function() {
+            const dob = dobInput.value;
+            const isValid = validateExperience(this.value, dob);
+            showError('experienceError', isValid);
+        });
+
+        // Submit button click handler
+        submitBtn.addEventListener('click', function(event) {
+            event.preventDefault();
+
+            // Run all validations
+            const tcknValid = validateTCKN(tcknInput.value);
+            const fullNameValid = validateFullName(fullNameInput.value);
+            const dobValid = validateDOB(dobInput.value);
+            const salaryValid = validateSalary(salaryAmountInput.value);
+            const experienceValid = validateExperience(experienceInput.value, dobInput.value);
+
+            // Show errors
+            showError('tcknError', tcknValid);
+            showError('fullNameError', fullNameValid);
+            showError('dobError', dobValid);
+            showError('salaryError', salaryValid);
+            showError('experienceError', experienceValid);
+
+            // Check if all validations pass
+            const allValid = tcknValid && fullNameValid && dobValid && salaryValid && experienceValid;
+
+            if (allValid) {
+                // Application accepted
+                statusMessage.innerHTML = '<b style="color: green;">Application Accepted!</b>';
+
+                // Generate preview
+                const gender = document.querySelector('input[name="gender"]:checked');
+                const genderValue = gender ? gender.value : 'Not specified';
+
+                const skillsChecked = document.querySelectorAll('input[name="skills"]:checked');
+                const skillsArray = Array.from(skillsChecked).map(cb => cb.value);
+                const skillsValue = skillsArray.length > 0 ? skillsArray.join(', ') : 'None';
+
+                const salaryType = document.getElementById('salaryType').value;
+                const age = calculateAge(dobInput.value);
+
+                const preview = 
+`TCKN: ${tcknInput.value}
+Full Name: ${fullNameInput.value}
+Date of Birth: ${dobInput.value}
+Age: ${age}
+Gender: ${genderValue}
+Skills: ${skillsValue}
+Salary: ${salaryAmountInput.value} TL (${salaryType})
+Experience: ${experienceInput.value} years`;
+
+                previewBox.value = preview;
+
+            } else {
+                // Application rejected
+                statusMessage.innerHTML = '<b style="color: red;">Application Rejected - Please fix the errors.</b>';
+                previewBox.value = '';
+
+                // Focus on first invalid input
+                if (!tcknValid) {
+                    tcknInput.focus();
+                } else if (!fullNameValid) {
+                    fullNameInput.focus();
+                } else if (!dobValid) {
+                    dobInput.focus();
+                } else if (!salaryValid) {
+                    salaryAmountInput.focus();
+                } else if (!experienceValid) {
+                    experienceInput.focus();
+                }
+            }
+        });
+
+        // Helper function to calculate age
+        function calculateAge(dateString) {
+            if (!dateString) return 0;
+            const today = new Date();
+            const birthDate = new Date(dateString);
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return age;
+        }
+    </script>
+</body>
+</html>
